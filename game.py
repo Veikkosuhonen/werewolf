@@ -1,0 +1,145 @@
+from dataclasses import dataclass
+from rich.prompt import IntPrompt, Prompt
+from typing import List, Tuple
+import random
+
+from game_state import GameState
+from player import Player, HumanPlayer, AIPlayer
+from role import Role, Villager, Werewolf, Seer, Robber, Troublemaker, Tanner, Insomniac, roles
+from console import console
+from display import display_player_votes, display_players, display_center_cards
+
+def create_players(num_players: int, roles: List[Role]) -> List[Player]:
+    """Create player objects and get their names."""
+    player_names = [
+        "Yami",
+        "Rhimi",
+        "Olvi",
+        "Yerenii",
+        "Lotai",
+        "Veikko",
+    ]
+    players = []
+    
+    for i in range(num_players):
+        name = player_names[i]
+        player = AIPlayer(name=name, role=roles[i])
+        players.append(player)
+    
+    return players
+
+def pick_roles(num_players: int, role_card_pool: List[Role]) -> Tuple[List[Role], List[Role]]:
+    random.shuffle(role_card_pool)
+    player_roles = role_card_pool[:num_players]
+    center_cards = role_card_pool[num_players:num_players + 3]
+    return (player_roles, center_cards)
+
+def play():
+    """Start a new Werewolf game."""
+    num_players = 6
+
+    # Create role card pool
+    role_card_pool = [
+        Villager(),
+        Villager(),
+        Werewolf(),
+        Werewolf(),
+        Insomniac(),
+        Seer(),
+        Robber(),
+        Troublemaker(),
+        Tanner(),
+    ]
+
+    (player_roles, center_cards) = pick_roles(num_players, role_card_pool)
+
+    # Create players
+    players = create_players(num_players, player_roles)
+
+    game_state = GameState(
+        players=players,
+        center_cards=center_cards,
+    )
+    
+    # Display players with roles for debugging
+    display_players(game_state)
+
+    # Display remaining cards in the center
+    display_center_cards(game_state)
+
+    game_state.broadcast_message("You are about to play One Night Werewolf! Follow the instructions carefully. Sometimes you will be prompted for a specific response. Type exactly what is requested to proceed.", role="system")
+    
+    for player in game_state.players:
+        player.send_message(f"You are playing One Night Werewolf with {num_players-1} other people! Your name is {player.name}. You are playing with: " +", ".join([p.name for p in game_state.players if p != player]))
+
+    game_state.broadcast_message(f"In One Night Werewolf, there are two teams: Villagers and Werewolves. Everyone is dealt a role card face down that only they can see. There is a total of {len(role_card_pool)} cards, so {len(center_cards)} are left in the center. At night, some roles have special abilities they can use. After the night phase, everyone discusses who to eliminate, and the decision is made by a vote. These are the different roles:")
+    for role in roles:
+        num_cards = sum(1 for c in role_card_pool if c.name == role.name)
+        game_state.broadcast_message(f"{role.name} ({num_cards}): {role.description}")
+
+    game_state.broadcast_actor_message("Everyone, please look at your role cards.", source="The Moderator")
+
+    # Each player sees their role
+    for player in game_state.players:
+        player.look_at_card()
+
+    # The night begins...
+    game_state.broadcast_actor_message("The night has begun. Everyone, close your eyes.", source="The Moderator")
+
+    announced_roles = set()
+    # Night actions in order
+    active_players = sorted(filter(lambda p: p.role.has_night_action(), game_state.players), key=lambda p: p.role.get_order())
+    for player in active_players:
+        role = player.original_role
+        if role.name not in announced_roles:
+            game_state.broadcast_actor_message(role.night_message, source="The Moderator")
+            announced_roles.add(role.name)
+        role.perform_night_action(player, game_state)
+
+    display_players(game_state)
+
+    # End of night
+    game_state.broadcast_actor_message("The night has ended. Everyone, open your eyes.", source="The Moderator")
+
+    game_state.broadcast_message("Now you must discuss among yourselves who to eliminate. You will have 2 rounds of discussion, and every time you may either say something or pass. After the discussion, everyone will vote on who to eliminate.")
+
+    # 5 rounds of discussion
+    for round_num in range(1, 2):
+        console.print(f"\n[bold purple]--- Discussion Round {round_num} ---[/bold purple]\n")
+
+        for player in game_state.players:
+            response = player.prompt("Now it's your turn to speak to everyone. Everything you type will be visible to all players. (Type your response or 'pass' to skip if you want to remain silent)")
+            if response.lower() == "pass":
+                game_state.broadcast_message(f"{player.name} says nothing.")
+            else:
+                game_state.broadcast_actor_message(response, source=player.name)
+
+    game_state.broadcast_actor_message("Discussion time is over. Now, it's time to vote on who to eliminate.", source="The Moderator")
+
+    # Voting phase
+    for player in game_state.players:
+        player.prompt("It's time to vote but you still have a second among yourself to think.")
+        vote = player.prompt("Who do you vote to be eliminated? Type just the player's name and nothing else:")
+        player.vote = vote
+    
+    # Show votes
+    display_player_votes(game_state)
+    
+    # Determine who is eliminated. In case of a tie, no one is eliminated.
+    vote_counts = {}
+    for player in game_state.players:
+        if player.vote not in vote_counts:
+            vote_counts[player.vote] = 0
+        vote_counts[player.vote] += 1
+
+    max_votes = max(vote_counts.values())
+    eliminated_players = [name for name, count in vote_counts.items() if count == max_votes]
+
+    if len(eliminated_players) == 1:
+        eliminated_name = eliminated_players[0]
+        eliminated_player = next((p for p in game_state.players if p.name == eliminated_name), None)
+        if eliminated_player:
+            eliminated_player.is_alive = False
+            game_state.broadcast_message(f"{eliminated_player.name} has been eliminated!")
+    else:
+        game_state.broadcast_message("There was a tie in the votes. No one is eliminated.")
