@@ -46,8 +46,8 @@ class Role(ABC):
 class Villager(Role):
     name = "Villager"
     team = Team.VILLAGERS
-    description = "A simple villager with no special abilities. Villagers win if a werewolf gets eliminated."
-    
+    description = "Normal villagers have no special abilities and must rely on discussion and deduction to identify the werewolves. Villagers win if a werewolf gets eliminated."
+
     def has_night_action(self) -> bool:
         return False
 
@@ -61,7 +61,7 @@ class Villager(Role):
 class Werewolf(Role):
     name = "Werewolf"
     team = Team.WEREWOLVES
-    description = "Werewolves are the opposing team to villagers. They are outnumbered, but know each other. They win if no werewolves are eliminated."
+    description = "Werewolves are the opposing team to villagers. They are outnumbered, but know each other. They win if someone from the villagers' team gets eliminated."
     night_message = "Werewolves, wake up and look at each other!"
     
     def has_night_action(self) -> bool:
@@ -170,7 +170,7 @@ class Insomniac(Role):
 class Tanner(Role):
     name = "Tanner"
     team = Team.TANNER
-    description = "The Tanner is a lone role that wants to get eliminated. If the Tanner is eliminated, they win alone."
+    description = "The Tanner is a lone role that wants to get eliminated. If the Tanner is eliminated, they win alone and everyone else loses."
     
     def has_night_action(self) -> bool:
         return False

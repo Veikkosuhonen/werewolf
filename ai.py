@@ -3,6 +3,8 @@ import os
 from dotenv import load_dotenv
 import re
 
+from console import console
+
 load_dotenv()
 
 client = OpenAI(
@@ -10,7 +12,10 @@ client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
 )
 
-def generate_completion(messages, model="openai/gpt-oss-120b", max_tokens=1000, temperature=0.7):
+input_tokens_used = 0
+output_tokens_used = 0
+
+def generate_completion(messages, model="openai/gpt-4o-mini", max_tokens=4000, temperature=0.8):
     """
     Generate a completion using OpenAI's API.
     
@@ -32,8 +37,14 @@ def generate_completion(messages, model="openai/gpt-oss-120b", max_tokens=1000, 
             temperature=temperature
         )
 
+        global input_tokens_used
+        global output_tokens_used
+        input_tokens_used += response.usage.prompt_tokens if response.usage and response.usage.prompt_tokens else 0
+        output_tokens_used += response.usage.completion_tokens if response.usage and response.usage.completion_tokens else 0
+
         text = response.choices[0].message.content
-        print(f"\nGenerated text: {text}\n")  # Debugging output
+        
+        console.print(f"[grey50][Debug]Total Input: {input_tokens_used}, Total Output: {output_tokens_used}[/grey50]")
 
         return text.strip() if text else ""
 

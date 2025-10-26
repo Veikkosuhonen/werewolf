@@ -14,10 +14,10 @@ def create_players(num_players: int, roles: List[Role]) -> List[Player]:
     player_names = [
         "Yami",
         "Rhimi",
-        "Olvi",
-        "Yerenii",
+        "Oly",
         "Lotai",
-        "Veikko",
+        "Yeremii",
+        "Vecho",
     ]
     players = []
     
@@ -67,15 +67,19 @@ def play():
     # Display remaining cards in the center
     display_center_cards(game_state)
 
+    console.print("\n[bold purple]--- Rules ---[/bold purple]\n")
+
     game_state.broadcast_message("You are about to play One Night Werewolf! Follow the instructions carefully. Sometimes you will be prompted for a specific response. Type exactly what is requested to proceed.", role="system")
     
     for player in game_state.players:
         player.send_message(f"You are playing One Night Werewolf with {num_players-1} other people! Your name is {player.name}. You are playing with: " +", ".join([p.name for p in game_state.players if p != player]))
 
-    game_state.broadcast_message(f"In One Night Werewolf, there are two teams: Villagers and Werewolves. Everyone is dealt a role card face down that only they can see. There is a total of {len(role_card_pool)} cards, so {len(center_cards)} are left in the center. At night, some roles have special abilities they can use. After the night phase, everyone discusses who to eliminate, and the decision is made by a vote. These are the different roles:")
+    game_state.broadcast_message(f"In One Night Werewolf, there are two teams: Villagers and Werewolves. Everyone is dealt a role card face down that only they can see. There is a total of {len(role_card_pool)} cards, so {len(center_cards)} are left in the center. At night, some roles have special abilities they can use which give some players additional information and may also result in some players' roles and team changing! After the night phase, everyone discusses who to eliminate, and the decision is made by a vote. The eliminated player and their team loses (with some exceptions)! These are the different roles:")
     for role in roles:
         num_cards = sum(1 for c in role_card_pool if c.name == role.name)
         game_state.broadcast_message(f"{role.name} ({num_cards}): {role.description}")
+    
+    console.print("\n[bold purple]--- Preparation ---[/bold purple]\n")
 
     game_state.broadcast_actor_message("Everyone, please look at your role cards.", source="The Moderator")
 
@@ -84,6 +88,7 @@ def play():
         player.look_at_card()
 
     # The night begins...
+    console.print("\n[bold purple]--- Night phase ---[/bold purple]\n")
     game_state.broadcast_actor_message("The night has begun. Everyone, close your eyes.", source="The Moderator")
 
     announced_roles = set()
@@ -98,13 +103,21 @@ def play():
 
     display_players(game_state)
 
+    console.print("\n[bold purple]--- Morning ---[/bold purple]\n")
+
     # End of night
     game_state.broadcast_actor_message("The night has ended. Everyone, open your eyes.", source="The Moderator")
 
-    game_state.broadcast_message("Now you must discuss among yourselves who to eliminate. You will have 2 rounds of discussion, and every time you may either say something or pass. After the discussion, everyone will vote on who to eliminate.")
+    game_state.broadcast_message("Now you must discuss among yourselves who to eliminate. You will have 3 rounds of discussion, and every time you may either say something or pass. After the discussion, everyone will vote on who to eliminate.")
 
-    # 5 rounds of discussion
-    for round_num in range(1, 2):
+    console.print("\n[bold purple]--- Game plans ---[/bold purple]\n")
+
+    for player in game_state.players:
+        player.prompt_think(f"Now is a good time to briefly think of your game plan in secrecy, {player.name}. Remember, in the beginning your card was {player.original_role.name}. {player.original_role.description}.")
+
+
+    # 3 rounds of discussion
+    for round_num in range(1, 4):
         console.print(f"\n[bold purple]--- Discussion Round {round_num} ---[/bold purple]\n")
 
         for player in game_state.players:
@@ -114,13 +127,17 @@ def play():
             else:
                 game_state.broadcast_actor_message(response, source=player.name)
 
+    console.print("\n[bold purple]--- Voting ---[/bold purple]\n")
+
     game_state.broadcast_actor_message("Discussion time is over. Now, it's time to vote on who to eliminate.", source="The Moderator")
 
     # Voting phase
     for player in game_state.players:
-        player.prompt("It's time to vote but you still have a second among yourself to think.")
+        player.prompt_think("It's time to vote but you still have a second among yourself to think in secrecy. Plan who you want to vote for:")
         vote = player.prompt("Who do you vote to be eliminated? Type just the player's name and nothing else:")
         player.vote = vote
+
+    console.print("\n[bold purple]--- Result ---[/bold purple]\n")
     
     # Show votes
     display_player_votes(game_state)
@@ -140,6 +157,6 @@ def play():
         eliminated_player = next((p for p in game_state.players if p.name == eliminated_name), None)
         if eliminated_player:
             eliminated_player.is_alive = False
-            game_state.broadcast_message(f"{eliminated_player.name} has been eliminated!")
+            game_state.broadcast_message(f"{eliminated_player.name}, {eliminated_player.role.name} has been eliminated!")
     else:
         game_state.broadcast_message("There was a tie in the votes. No one is eliminated.")

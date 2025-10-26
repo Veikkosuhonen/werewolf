@@ -29,14 +29,16 @@ class Player(ABC):
     def prompt(self, prompt_message: str) -> str:
         pass
 
+    def prompt_think(self, prompt_message: str) -> None:
+        pass
+
     def look_at_card(self) -> None:
         """Inform the player of their role."""
         self.send_message(f"You look at your card: {self.role.name}.")
     
     def __str__(self) -> str:
-        status = "alive" if self.is_alive else "eliminated"
         role_info = f" ({self.role.name})"
-        return f"{self.name}{role_info} - {status}"
+        return f"{self.name}{role_info}"
     
     def __repr__(self) -> str:
         return f"Player(name={self.name}, role={self.role}, alive={self.is_alive})"
@@ -61,11 +63,11 @@ class AIPlayer(Player):
 
     def send_message(self, message: str, broadcasted: bool = False, role: str = "user") -> None:
         if not broadcasted:
-            console.print(f"[bold cyan]{self.name}:[/bold cyan] {message}")
+            console.print(f"[bold cyan]{self}:[/bold cyan] {message}")
         self.memory.append(Message(content=message, role=role))
 
     def prompt(self, prompt_message: str) -> str:
-        console.print(f"[bold cyan]{self.name}:[/bold cyan] {prompt_message}")
+        console.print(f"[bold cyan]{self}:[/bold cyan] {prompt_message}")
         self.memory.append(Message(content=prompt_message, role="user"))
         
         messages = [{"role": msg.role, "content": msg.content} for msg in self.memory]
@@ -78,3 +80,16 @@ class AIPlayer(Player):
         response = re.sub(r'<think>.*?</think>', '', response, flags=re.DOTALL)
 
         return response
+    
+    def prompt_think(self, prompt_message: str) -> None:
+        console.print(f"[bold cyan]{self}:[/bold cyan] {prompt_message}")
+        self.memory.append(Message(content=prompt_message, role="user"))
+        
+        messages = [{"role": msg.role, "content": msg.content} for msg in self.memory]
+
+        response = generate_completion(messages)
+
+        console.print(f"[bold cyan]{self} (thinking):[/bold cyan] [cyan]{response}[/cyan]")
+        
+        self.memory.append(Message(content=response, role="assistant"))
+

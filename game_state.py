@@ -19,7 +19,7 @@ class GameState:
 
     def broadcast_actor_message(self, actor_message: str, source: str) -> None:
         """Send an actors message to all players."""
-        message = f"{source} says: \"{actor_message}\""
+        message = f"{source} says: [green]\"{actor_message}\"[/green]"
         console.print(f"[bold yellow]All:[/bold yellow] {message}")
         for player in self.players:
             if player.name == source:
