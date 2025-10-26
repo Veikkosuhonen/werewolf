@@ -69,7 +69,7 @@ def play():
 
     console.print("\n[bold purple]--- Rules ---[/bold purple]\n")
 
-    game_state.broadcast_message("You are about to play One Night Werewolf! Follow the instructions carefully. Sometimes you will be prompted for a specific response. Type exactly what is requested to proceed.", role="system")
+    game_state.broadcast_message("You are about to play One Night Werewolf with some friends! Follow the instructions carefully. Sometimes you will be prompted for a specific response. Type exactly what is requested to proceed. When speaking to the group, be concise. They are people you know well so no need to be polite. Use humour when appropriate.", role="system")
     
     for player in game_state.players:
         player.send_message(f"You are playing One Night Werewolf with {num_players-1} other people! Your name is {player.name}. You are playing with: " +", ".join([p.name for p in game_state.players if p != player]))
@@ -108,13 +108,12 @@ def play():
     # End of night
     game_state.broadcast_actor_message("The night has ended. Everyone, open your eyes.", source="The Moderator")
 
-    game_state.broadcast_message("Now you must discuss among yourselves who to eliminate. You will have 3 rounds of discussion, and every time you may either say something or pass. After the discussion, everyone will vote on who to eliminate.")
-
     console.print("\n[bold purple]--- Game plans ---[/bold purple]\n")
 
     for player in game_state.players:
-        player.prompt_think(f"Now is a good time to briefly think of your game plan in secrecy, {player.name}. Remember, in the beginning your card was {player.original_role.name}. {player.original_role.description}.")
+        player.prompt_think("Before the discussion begins, now is a good time to briefly think of your game plan in secrecy. Make a secret game plan:")
 
+    game_state.broadcast_actor_message("Now you must discuss among yourselves who to eliminate. You will have 3 rounds of discussion, and every time you may either say something or pass. After the discussion, everyone will vote on who to eliminate, which decides the game.", source="The Moderator")
 
     # 3 rounds of discussion
     for round_num in range(1, 4):
@@ -129,11 +128,11 @@ def play():
 
     console.print("\n[bold purple]--- Voting ---[/bold purple]\n")
 
-    game_state.broadcast_actor_message("Discussion time is over. Now, it's time to vote on who to eliminate.", source="The Moderator")
+    game_state.broadcast_actor_message("Discussion time is over. Now, it's time to vote on who to eliminate. The voting result will determine the outcome of the game.", source="The Moderator")
 
     # Voting phase
     for player in game_state.players:
-        player.prompt_think("It's time to vote but you still have a second among yourself to think in secrecy. Plan who you want to vote for:")
+        # player.prompt_think("You still have a second among yourself to think in secrecy. Plan who you want to vote for:")
         vote = player.prompt("Who do you vote to be eliminated? Type just the player's name and nothing else:")
         player.vote = vote
 

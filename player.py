@@ -37,7 +37,7 @@ class Player(ABC):
         self.send_message(f"You look at your card: {self.role.name}.")
     
     def __str__(self) -> str:
-        role_info = f" ({self.role.name})"
+        role_info = f" ({self.original_role.name} -> {self.role.name})" if self.original_role != self.role else f" ({self.role.name})"
         return f"{self.name}{role_info}"
     
     def __repr__(self) -> str:

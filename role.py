@@ -170,7 +170,7 @@ class Insomniac(Role):
 class Tanner(Role):
     name = "Tanner"
     team = Team.TANNER
-    description = "The Tanner is a lone role that wants to get eliminated. If the Tanner is eliminated, they win alone and everyone else loses."
+    description = "The Tanner is a lone role that wants to get eliminated. If the Tanner is eliminated, they win alone and everyone else loses. In all other cases, the Tanner loses."
     
     def has_night_action(self) -> bool:
         return False

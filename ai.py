@@ -15,7 +15,7 @@ client = OpenAI(
 input_tokens_used = 0
 output_tokens_used = 0
 
-def generate_completion(messages, model="openai/gpt-4o-mini", max_tokens=4000, temperature=0.8):
+def generate_completion(messages, model="openai/gpt-5-mini", max_tokens=4000, temperature=0.8):
     """
     Generate a completion using OpenAI's API.
     
