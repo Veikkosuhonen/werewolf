@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from rich.prompt import IntPrompt, Prompt
 from typing import List, Tuple
 import random
+import re
 
 from game_state import GameState
 from player import Player, HumanPlayer, AIPlayer
@@ -69,7 +70,7 @@ def play():
 
     console.print("\n[bold purple]--- Rules ---[/bold purple]\n")
 
-    game_state.broadcast_message("You are about to play One Night Werewolf with some friends! Follow the instructions carefully. Sometimes you will be prompted for a specific response. Type exactly what is requested to proceed. When speaking to the group, be concise. They are people you know well so no need to be polite. Use humour when appropriate.", role="system")
+    game_state.broadcast_message("You are about to play One Night Werewolf with some other people! Follow the instructions carefully. Sometimes you will be prompted for a specific response. Type exactly what is requested to proceed. When speaking to the group, be concise. They are people you know well so no need to be polite. Use humour when appropriate. But remember, in the end the game is a ruthless competition for victory. Do your best to win!", role="system")
     
     for player in game_state.players:
         player.send_message(f"You are playing One Night Werewolf with {num_players-1} other people! Your name is {player.name}. You are playing with: " +", ".join([p.name for p in game_state.players if p != player]))
@@ -78,6 +79,8 @@ def play():
     for role in roles:
         num_cards = sum(1 for c in role_card_pool if c.name == role.name)
         game_state.broadcast_message(f"{role.name} ({num_cards}): {role.description}")
+    
+    game_state.broadcast_message("Some rule clarifications: If you get eliminated, you lose along with your team (with the exception of the Tanner). If there is a tie in votes, the werewolves win. If your role changes during the night, you win or lose based on your final role at the end of the game. During the night phase, only your original role matters (any changed roles only take effect at the end).")
     
     console.print("\n[bold purple]--- Preparation ---[/bold purple]\n")
 
@@ -120,11 +123,13 @@ def play():
         console.print(f"\n[bold purple]--- Discussion Round {round_num} ---[/bold purple]\n")
 
         for player in game_state.players:
-            response = player.prompt("Now it's your turn to speak to everyone. Everything you type will be visible to all players. (Type your response or 'pass' to skip if you want to remain silent)")
-            if response.lower() == "pass":
-                game_state.broadcast_message(f"{player.name} says nothing.")
+            response = player.prompt("Now it's your turn to speak to everyone. Wrap everything you want to say to other players in quotes. You can also say \"<silence>\" or any other gesture.")
+            public_response = re.search(r'"(.*?)"', response)
+            if public_response:
+                public_response = public_response.group(1)
             else:
-                game_state.broadcast_actor_message(response, source=player.name)
+                public_response = response
+            game_state.broadcast_actor_message(public_response, source=player.name)
 
     console.print("\n[bold purple]--- Voting ---[/bold purple]\n")
 
